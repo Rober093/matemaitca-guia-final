@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graficador de Ecuaciones Polares - El Salvador</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+            padding: 25px;
+            min-height: 700px;
+        }
+
+        .equations-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .equations-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .equation-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .equation-item:hover {
+            border-color: #3498db;
+        }
+
+        .equation-item.active {
+            border-color: #e74c3c;
+            background: #ffeaa7;
+        }
+
+        .graph-container {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .canvas-wrapper {
+            width: 100%;
+            height: 500px;
+        }
+
+        #polarCanvas {
+            display: block;
+        }
+
+        .graph-info {
+            background: #34495e;
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .control-btn:hover {
+            background: #2980b9;
+        }
+
+        .download-btn {
+            background: #27ae60;
+        }
+
+        .download-btn:hover {
+            background: #219653;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎯 Graficador de Ecuaciones Polares</h1>
+        <p>MATEMÁTICAS - Notación: sen (El Salvador)</p>
+    </div>
+
+    <div class="main-content">
+        <div class="equations-panel">
+            <h3 style="margin-bottom: 15px;">📊 Lista de Ecuaciones</h3>
+            <div class="equations-list" id="equationsList">
+                <!-- Las ecuaciones se insertarán aquí -->
+            </div>
+        </div>
+
+        <div class="graphing-area">
+            <div class="graph-container">
+                <div class="canvas-wrapper">
+                    <canvas id="polarCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="graph-info" id="graphInfo">
+                Selecciona una ecuación para ver su gráfica...
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" onclick="resetView()">🔄 Reiniciar Vista</button>
+                <button class="control-btn" onclick="zoomIn()">🔍 Zoom +</button>
+                <button class="control-btn" onclick="zoomOut()">🔍 Zoom -</button>
+                <button class="control-btn download-btn" onclick="downloadGraph()">💾 Descargar Gráfica</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('polarCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // **CORRECCIÓN: Configuración de alta resolución**
+    function setupHighResolutionCanvas() {
+        const container = canvas.parentElement;
+        const width = container.clientWidth;
+        const height = 500;
+
+        // Configurar tamaño real del canvas
+        canvas.width = width;
+        canvas.height = height;
+
+        // Configurar tamaño de visualización
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        offsetX = width / 2;
+        offsetY = height / 2;
+
+        // Configurar contexto para texto nítido
+        ctx.imageSmoothingEnabled = false;
+        ctx.webkitImageSmoothingEnabled = false;
+        ctx.mozImageSmoothingEnabled = false;
+    }
+
+    // Variables de control
+    let scale = 50;
+    let offsetX = canvas.width / 2;
+    let offsetY = canvas.height / 2;
+    let currentEquation = null;
+
+    // **ECUACIONES CON "sen" - NOTACIÓN DE EL SALVADOR**
+    const equations = [
+        {
+            id: 1,
+            formula: "r = 3 sen θ",
+            type: "Circunferencia",
+            func: (theta) => 3 * Math.sin(theta),
+            info: "Circunferencia con centro en (0, 1.5) y radio 1.5 unidades."
+        },
+        {
+            id: 2,
+            formula: "r = 3 / (1 + sen θ)",
+            type: "Parábola",
+            func: (theta) => 3 / (1 + Math.sin(theta)),
+            info: "Parábola con excentricidad e=1. Abre hacia abajo."
+        },
+        {
+            id: 3,
+            formula: "r = 6 / (4 - 3 sen θ)",
+            type: "Elipse",
+            func: (theta) => 6 / (4 - 3 * Math.sin(theta)),
+            info: "Elipse vertical con excentricidad e=0.75."
+        },
+        {
+            id: 4,
+            formula: "r = 4 / (2 - 3 cos θ)",
+            type: "Hipérbola",
+            func: (theta) => 4 / (2 - 3 * Math.cos(theta)),
+            info: "Hipérbola con excentricidad e=1.5."
+        },
+        {
+            id: 5,
+            formula: "r = 2 / (sen θ + cos θ)",
+            type: "Recta",
+            func: (theta) => 2 / (Math.sin(theta) + Math.cos(theta)),
+            info: "Línea recta con ecuación x + y = 2."
+        },
+        {
+            id: 6,
+            formula: "r = sen 3θ",
+            type: "Rosa de 3 pétalos",
+            func: (theta) => Math.sin(3 * theta),
+            info: "Rosa polar con 3 pétalos. Pétalos en θ = π/6, 5π/6, 3π/2."
+        },
+        {
+            id: 7,
+            formula: "r = 4 cos 3θ",
+            type: "Rosa de 3 pétalos",
+            func: (theta) => 4 * Math.cos(3 * theta),
+            info: "Rosa de 3 pétalos más grande."
+        },
+        {
+            id: 8,
+            formula: "r = 2 - 3 cos θ",
+            type: "Caracol con lazo",
+            func: (theta) => 2 - 3 * Math.cos(theta),
+            info: "Caracol de Pascal con lazo interno."
+        },
+        {
+            id: 9,
+            formula: "r = 3 cos 3θ",
+            type: "Rosa de 3 pétalos",
+            func: (theta) => 3 * Math.cos(3 * theta),
+            info: "Rosa de 3 pétalos de tamaño medio."
+        },
+        {
+            id: 10,
+            formula: "r² = 16 cos 2θ",
+            type: "Lemniscata",
+            func: (theta) => {
+                const r2 = 16 * Math.cos(2 * theta);
+                return r2 >= 0 ? Math.sqrt(r2) : NaN;
+            },
+            info: "Lemniscata de Bernoulli (forma de ∞)."
+        },
+        {
+            id: 11,
+            formula: "r = 2θ",
+            type: "Espiral de Arquímedes",
+            func: (theta) => 2 * theta,
+            info: "Espiral de Arquímedes. Vueltas equidistantes."
+        },
+        {
+            id: 12,
+            formula: "r = 3 sen 2θ",
+            type: "Rosa de 4 pétalos",
+            func: (theta) => 3 * Math.sin(2 * theta),
+            info: "Rosa de 4 pétalos. n=2 (par) genera 4 pétalos."
+        },
+        {
+            id: 13,
+            formula: "r = 3(1 + cos θ)",
+            type: "Cardioide",
+            func: (theta) => 3 * (1 + Math.cos(theta)),
+            info: "Cardioide orientado hacia la derecha."
+        },
+        {
+            id: 14,
+            formula: "r = 2 sen 4θ",
+            type: "Rosa de 8 pétalos",
+            func: (theta) => 2 * Math.sin(4 * theta),
+            info: "Rosa de 8 pétalos. n=4 (par) genera 8 pétalos."
+        },
+        {
+            id: 15,
+            formula: "r² = -4 cos 2θ",
+            type: "Lemniscata",
+            func: (theta) => {
+                const r2 = -4 * Math.cos(2 * theta);
+                return r2 >= 0 ? Math.sqrt(r2) : NaN;
+            },
+            info: "Lemniscata rotada 45°."
+        }
+    ];
+
+    // Inicializar lista
+    function initializeEquationsList() {
+        const equationsList = document.getElementById('equationsList');
+        equationsList.innerHTML = '';
+
+        equations.forEach(eq => {
+            const eqElement = document.createElement('div');
+            eqElement.className = 'equation-item';
+            eqElement.innerHTML = `
+                    <div style="font-weight: bold; margin-bottom: 5px;">${eq.formula}</div>
+                    <div style="color: #666; font-style: italic;">${eq.type}</div>
+                `;
+            eqElement.addEventListener('click', () => selectEquation(eq.id));
+            equationsList.appendChild(eqElement);
+        });
+    }
+
+    // Seleccionar ecuación
+    function selectEquation(equationId) {
+        document.querySelectorAll('.equation-item').forEach(item => {
+            item.classList.remove('active');
+        });
+
+        document.querySelectorAll('.equation-item')[equationId - 1].classList.add('active');
+
+        currentEquation = equations.find(eq => eq.id === equationId);
+
+        document.getElementById('graphInfo').innerHTML = `
+                <h3>📈 Información de la Gráfica</h3>
+                <p><strong>Ecuación:</strong> ${currentEquation.formula}</p>
+                <p><strong>Tipo:</strong> ${currentEquation.type}</p>
+                <p><strong>Descripción:</strong> ${currentEquation.info}</p>
+            `;
+
+        drawPolarGraph();
+    }
+
+    // **CORRECCIÓN: Texto más nítido y mejor renderizado**
+    function drawCoordinateSystem() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Fondo blanco
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Configuración de texto nítido
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#2c3e50';
+
+        // Cuadrícula suave
+        ctx.strokeStyle = '#f8f9fa';
+        ctx.lineWidth = 1;
+
+        // Círculos concéntricos
+        const maxR = 8;
+        for (let r = 1; r <= maxR; r++) {
+            ctx.beginPath();
+            ctx.arc(offsetX, offsetY, r * scale, 0, 2 * Math.PI);
+            ctx.stroke();
+        }
+
+        // Líneas radiales
+        ctx.strokeStyle = '#ecf0f1';
+        for (let angle = 0; angle < 360; angle += 45) {
+            const rad = angle * Math.PI / 180;
+            const x = offsetX + Math.cos(rad) * maxR * scale;
+            const y = offsetY + Math.sin(rad) * maxR * scale;
+
+            ctx.beginPath();
+            ctx.moveTo(offsetX, offsetY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+        }
+
+        // **NÚMEROS NÍTIDOS EN LOS EJES**
+        const numbers = [
+            // Eje X
+            {x: -2, y: 0, text: "-2"},
+            {x: -1.5, y: 0, text: "-1.5"},
+            {x: -1, y: 0, text: "-1"},
+            {x: -0.5, y: 0, text: "-0.5"},
+            {x: 0.5, y: 0, text: "0.5"},
+            {x: 1, y: 0, text: "1"},
+            {x: 1.5, y: 0, text: "1.5"},
+            {x: 2, y: 0, text: "2"},
+
+            // Eje Y
+            {x: 0, y: -2, text: "-2"},
+            {x: 0, y: -1.5, text: "-1.5"},
+            {x: 0, y: -1, text: "-1"},
+            {x: 0, y: -0.5, text: "-0.5"},
+            {x: 0, y: 0.5, text: "0.5"},
+            {x: 0, y: 1, text: "1"},
+            {x: 0, y: 1.5, text: "1.5"},
+            {x: 0, y: 2, text: "2"},
+            {x: 0, y: 2.5, text: "2.5"}
+        ];
+
+        // Dibujar números con mejor calidad
+        numbers.forEach(point => {
+            const xPos = offsetX + point.x * scale;
+            const yPos = offsetY - point.y * scale;
+
+            // Marcador pequeño
+            ctx.fillStyle = '#3498db';
+            ctx.beginPath();
+            ctx.arc(xPos, yPos, 2, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Texto nítido
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = 'bold 13px Arial';
+
+            if (point.x === 0) {
+                // Números en eje Y - alineados a la izquierda
+                ctx.textAlign = 'right';
+                ctx.fillText(point.text, xPos - 8, yPos);
+            } else {
+                // Números en eje X - alineados al centro
+                ctx.textAlign = 'center';
+                ctx.fillText(point.text, xPos, yPos + 15);
+            }
+        });
+
+        // Origen
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e74c3c';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText('0', offsetX - 12, offsetY + 15);
+
+        // Ejes principales más gruesos
+        ctx.strokeStyle = '#2c3e50';
+        ctx.lineWidth = 2;
+
+        // Eje X
+        ctx.beginPath();
+        ctx.moveTo(0, offsetY);
+        ctx.lineTo(canvas.width, offsetY);
+        ctx.stroke();
+
+        // Eje Y
+        ctx.beginPath();
+        ctx.moveTo(offsetX, 0);
+        ctx.lineTo(offsetX, canvas.height);
+        ctx.stroke();
+
+        // Punto en el origen
+        ctx.fillStyle = '#e74c3c';
+        ctx.beginPath();
+        ctx.arc(offsetX, offsetY, 4, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+
+    // Dibujar gráfica polar
+    function drawPolarGraph() {
+        if (!currentEquation) return;
+
+        drawCoordinateSystem();
+
+        // Gráfica con mejor calidad
+        ctx.strokeStyle = '#e74c3c';
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+
+        const steps = 2000;
+        let firstPoint = true;
+
+        for (let i = 0; i <= steps; i++) {
+            const theta = (i / steps) * 4 * Math.PI;
+
+            let r;
+            try {
+                r = currentEquation.func(theta);
+            } catch (e) {
+                continue;
+            }
+
+            if (!isFinite(r) || isNaN(r)) {
+                if (!firstPoint) {
+                    ctx.stroke();
+                    ctx.beginPath();
+                    firstPoint = true;
+                }
+                continue;
+            }
+
+            const x = offsetX + r * scale * Math.cos(theta);
+            const y = offsetY - r * scale * Math.sin(theta);
+
+            if (isFinite(x) && isFinite(y)) {
+                if (firstPoint) {
+                    ctx.moveTo(x, y);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            } else {
+                if (!firstPoint) {
+                    ctx.stroke();
+                    ctx.beginPath();
+                    firstPoint = true;
+                }
+            }
+        }
+
+        ctx.stroke();
+    }
+
+    // Función de descarga
+    function downloadGraph() {
+        if (!currentEquation) {
+            alert('Primero selecciona una ecuación');
+            return;
+        }
+
+        const link = document.createElement('a');
+        link.download = `grafica-${currentEquation.id}-${currentEquation.type.toLowerCase().replace(' ', '-')}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Funciones de control
+    function resetView() {
+        scale = 50;
+        setupHighResolutionCanvas();
+        if (currentEquation) drawPolarGraph();
+    }
+
+    function zoomIn() {
+        scale *= 1.2;
+        if (currentEquation) drawPolarGraph();
+    }
+
+    function zoomOut() {
+        scale /= 1.2;
+        if (currentEquation) drawPolarGraph();
+    }
+
+    // Inicialización mejorada
+    window.addEventListener('load', () => {
+        setupHighResolutionCanvas();
+        initializeEquationsList();
+        drawCoordinateSystem();
+        selectEquation(1);
+    });
+
+    window.addEventListener('resize', () => {
+        setupHighResolutionCanvas();
+        if (currentEquation) drawPolarGraph();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Coordenadas Polares - Visualizador</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --primary-color: #4a6fa5;
+      --secondary-color: #6b8cbc;
+      --accent-color: #ff6b6b;
+      --light-color: #f8f9fa;
+      --dark-color: #343a40;
+      --success-color: #51cf66;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f5f7fa;
+      color: var(--dark-color);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      padding: 2rem 0;
+      text-align: center;
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-size: 1.2rem;
+      opacity: 0.9;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      margin-bottom: 2rem;
+    }
+
+    .tab {
+      padding: 1rem 1.5rem;
+      cursor: pointer;
+      flex-grow: 1;
+      text-align: center;
+      transition: all 0.3s ease;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab:hover {
+      background-color: #f1f3f5;
+    }
+
+    .tab.active {
+      border-bottom: 3px solid var(--accent-color);
+      color: var(--accent-color);
+      font-weight: bold;
+    }
+
+    .content-section {
+      display: none;
+      background: white;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      margin-bottom: 2rem;
+    }
+
+    .content-section.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      color: var(--primary-color);
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #e9ecef;
+    }
+
+    h3 {
+      color: var(--secondary-color);
+      margin: 1.5rem 0 1rem;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      border-left: 4px solid var(--primary-color);
+    }
+
+    .formula {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-radius: 5px;
+      margin: 1rem 0;
+      font-family: 'Courier New', monospace;
+      border-left: 3px solid var(--accent-color);
+    }
+
+    .graph-container {
+      width: 100%;
+      height: 400px;
+      margin: 2rem 0;
+      position: relative;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    input, select {
+      padding: 0.5rem;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+    }
+
+    button {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      font-weight: 500;
+    }
+
+    button:hover {
+      background-color: var(--secondary-color);
+    }
+
+    .example-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .example-card {
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      transition: transform 0.3s;
+    }
+
+    .example-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .example-graph {
+      height: 200px;
+      background: #f8f9fa;
+    }
+
+    .example-info {
+      padding: 1rem;
+    }
+
+    .example-title {
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+      color: var(--primary-color);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 0;
+      margin-top: 2rem;
+      color: #6c757d;
+      border-top: 1px solid #e9ecef;
+    }
+
+    @media (max-width: 768px) {
+      .nav-tabs {
+        flex-direction: column;
+      }
+
+      .example-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <h1>Sistema de Coordenadas Polares</h1>
+    <p class="subtitle">Teoría, desarrollo, ejemplos y gráficas interactivas</p>
+  </div>
+</header>
+
+<div class="container">
+  <div class="nav-tabs">
+    <div class="tab active" data-target="introduccion">Introducción</div>
+    <div class="tab" data-target="fundamentos">Fundamentos</div>
+    <div class="tab" data-target="simetria">Simetría</div>
+    <div class="tab" data-target="circulos">Círculos</div>
+    <div class="tab" data-target="cardioides">Cardioides</div>
+    <div class="tab" data-target="caracoles">Caracoles</div>
+    <div class="tab" data-target="lemniscatas">Lemniscatas</div>
+    <div class="tab" data-target="rosas">Rosas Polares</div>
+    <div class="tab" data-target="espirales">Espirales</div>
+    <div class="tab" data-target="interactivo">Gráfico Interactivo</div>
+  </div>
+
+  <!-- SECCIÓN INTRODUCCIÓN -->
+  <section id="introduccion" class="content-section active">
+    <h2>Introducción a las Coordenadas Polares</h2>
+
+    <div class="card">
+      <h3>¿Qué son las coordenadas polares?</h3>
+      <p>Las coordenadas polares son un sistema de coordenadas bidimensional donde cada punto en un plano se determina por:</p>
+      <ul>
+        <li>Una distancia desde un punto fijo (el <strong>polo</strong> u origen)</li>
+        <li>Un ángulo desde una dirección fija (el <strong>eje polar</strong>)</li>
+      </ul>
+
+      <div class="formula">
+        Coordenadas: (r, θ)<br>
+        donde:<br>
+        • r: distancia radial desde el origen<br>
+        • θ: ángulo en radianes desde el eje polar
+      </div>
+
+      <p>Este sistema es especialmente útil para describir fenómenos con simetría rotacional o radial, siendo más eficiente y natural que las coordenadas cartesianas en muchos casos.</p>
+    </div>
+
+    <div class="card">
+      <h3>Conversión entre sistemas</h3>
+      <p>Las coordenadas polares (r, θ) se pueden convertir a coordenadas cartesianas (x, y) mediante:</p>
+
+      <div class="formula">
+        x = r · cos(θ)<br>
+        y = r · sin(θ)
+      </div>
+
+      <p>Y viceversa:</p>
+
+      <div class="formula">
+        r = √(x² + y²)<br>
+        θ = atan2(y, x)
+      </div>
+    </div>
+
+    <div class="graph-container">
+      <canvas id="introChart"></canvas>
+    </div>
+  </section>
+
+  <!-- SECCIÓN FUNDAMENTOS -->
+  <section id="fundamentos" class="content-section">
+    <h2>Fundamentos de las Gráficas Polares</h2>
+
+    <div class="card">
+      <h3>Gráfica de una ecuación en coordenadas polares</h3>
+      <p>Para graficar una ecuación polar r = f(θ):</p>
+      <ol>
+        <li>Crear una tabla de valores (θ vs r)</li>
+        <li>Para cada par (r, θ), ubicar el punto</li>
+        <li>Unir los puntos en orden creciente de θ</li>
+      </ol>
+
+      <p><strong>Ejemplo:</strong> r = 2 + 2cosθ</p>
+
+      <table style="width: 100%; border-collapse: collapse; margin: 1rem 0;">
+        <thead>
+        <tr style="background-color: var(--primary-color); color: white;">
+          <th style="padding: 0.5rem; text-align: center;">θ (rad)</th>
+          <th style="padding: 0.5rem; text-align: center;">r = 2 + 2cosθ</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr style="border-bottom: 1px solid #dee2e6;">
+          <td style="padding: 0.5rem; text-align: center;">0</td>
+          <td style="padding: 0.5rem; text-align: center;">4</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #dee2e6;">
+          <td style="padding: 0.5rem; text-align: center;">π/4</td>
+          <td style="padding: 0.5rem; text-align: center;">3.41</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #dee2e6;">
+          <td style="padding: 0.5rem; text-align: center;">π/2</td>
+          <td style="padding: 0.5rem; text-align: center;">2</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #dee2e6;">
+          <td style="padding: 0.5rem; text-align: center;">3π/4</td>
+          <td style="padding: 0.5rem; text-align: center;">0.59</td>
+        </tr>
+        <tr>
+          <td style="padding: 0.5rem; text-align: center;">π</td>
+          <td style="padding: 0.5rem; text-align: center;">0</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Análisis de ecuaciones polares</h3>
+      <p><strong>Pasos para analizar una ecuación polar:</strong></p>
+      <ol>
+        <li><strong>Dominio:</strong> Valores de θ para los cuales r está definido</li>
+        <li><strong>Rango:</strong> Valores posibles de r</li>
+        <li><strong>Simetrías:</strong> Identificar simetrías para simplificar el análisis</li>
+        <li><strong>Intersecciones con ejes:</strong> Puntos donde la curva cruza los ejes</li>
+        <li><strong>Máximos y mínimos:</strong> Valores extremos de |r|</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>Características de las gráficas polares</h3>
+      <ul>
+        <li><strong>Periódicas:</strong> Muchas funciones polares son periódicas</li>
+        <li><strong>Simetrías:</strong> Pueden tener simetría radial o angular</li>
+        <li><strong>Puntos múltiples:</strong> Un mismo punto puede tener múltiples representaciones</li>
+        <li><strong>Tangentes al origen:</strong> Cuando r = 0</li>
+      </ul>
+    </div>
+
+    <div class="graph-container">
+      <canvas id="fundamentosChart"></canvas>
+    </div>
+  </section>
+
+  <!-- SECCIÓN SIMETRÍA -->
+  <section id="simetria" class="content-section">
+    <h2>Simetría en Ecuaciones Polares</h2>
+
+    <div class="card">
+      <h3>Tipos de simetría</h3>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="simetria1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Simetría respecto al eje polar</div>
+            <p>Si r(θ) = r(-θ)</p>
+            <p class="formula">Ejemplo: r = 1 + cosθ</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="simetria2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Simetría respecto al eje π/2</div>
+            <p>Si r(θ) = r(π - θ)</p>
+            <p class="formula">Ejemplo: r = 1 + sinθ</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="simetria3Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Simetría respecto al polo</div>
+            <p>Si r(θ) = -r(θ) o r(θ) = r(θ + π)</p>
+            <p class="formula">Ejemplo: r = cos(2θ)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Hallar ceros y máximos</h3>
+      <p><strong>Ceros:</strong> Resolver r(θ) = 0</p>
+      <p><strong>Máximos:</strong> Encontrar θ donde |r(θ)| es máximo</p>
+
+      <p><strong>Ejemplo:</strong> Para r = 2cosθ</p>
+      <ul>
+        <li>Ceros: 2cosθ = 0 → θ = π/2, 3π/2</li>
+        <li>Máximo: |r| = 2 cuando θ = 0, π</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN CÍRCULOS -->
+  <section id="circulos" class="content-section">
+    <h2>Círculos en Coordenadas Polares</h2>
+
+    <div class="card">
+      <h3>Ecuaciones generales</h3>
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="circulo1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = a</div>
+            <p>Círculo centrado en el origen, radio |a|</p>
+            <p class="formula">Ejemplo: r = 3</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="circulo2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 2acosθ</div>
+            <p>Círculo centrado en (a, 0), radio |a|</p>
+            <p class="formula">Ejemplo: r = 4cosθ</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="circulo3Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 2asinθ</div>
+            <p>Círculo centrado en (0, a), radio |a|</p>
+            <p class="formula">Ejemplo: r = 2sinθ</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Características</h3>
+      <ul>
+        <li>Forma de circunferencia perfecta</li>
+        <li>Simetría rotacional completa</li>
+        <li>Radio constante para todos los valores de θ</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN CARDIOIDES -->
+  <section id="cardioides" class="content-section">
+    <h2>Cardioides</h2>
+
+    <div class="card">
+      <h3>Ecuaciones y características</h3>
+      <p><strong>Ecuaciones:</strong> r = a ± acosθ o r = a ± asinθ</p>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="cardioide1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 2 + 2cosθ</div>
+            <p>Cardioide hacia la derecha</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="cardioide2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 1 - sinθ</div>
+            <p>Cardioide hacia abajo</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="cardioide3Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 3 + 3sinθ</div>
+            <p>Cardioide hacia arriba</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Propiedades</h3>
+      <ul>
+        <li>Forma de corazón (de ahí su nombre)</li>
+        <li>Un solo lazo</li>
+        <li>Punto de retroceso en el origen</li>
+        <li>Simetría según la función trigonométrica utilizada</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN CARACOLES -->
+  <section id="caracoles" class="content-section">
+    <h2>Caracoles de Pascal</h2>
+
+    <div class="card">
+      <h3>Ecuaciones y tipos</h3>
+      <p><strong>Ecuaciones:</strong> r = a ± bcosθ o r = a ± bsinθ, donde a ≠ b</p>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="caracol1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Caracol con lazo interno</div>
+            <p>Cuando a < b</p>
+            <p class="formula">r = 1 + 2cosθ</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="caracol2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Caracol con hendidura</div>
+            <p>Cuando a = b (cardioide)</p>
+            <p class="formula">r = 2 + 2sinθ</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="caracol3Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Caracol convexo</div>
+            <p>Cuando a > b</p>
+            <p class="formula">r = 3 + 2sinθ</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Características</h3>
+      <ul>
+        <li>Forma ovalada con posible hendidura o lazo</li>
+        <li>Dependiendo de la relación a/b, cambia su forma</li>
+        <li>Pueden tener simetría según el eje polar o el eje π/2</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN LEMNISCATAS -->
+  <section id="lemniscatas" class="content-section">
+    <h2>Lemniscatas</h2>
+
+    <div class="card">
+      <h3>Ecuaciones y características</h3>
+      <p><strong>Ecuaciones:</strong> r² = a²cos(2θ) o r² = a²sin(2θ)</p>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="lemniscata1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r² = 4cos(2θ)</div>
+            <p>Lemniscata horizontal</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="lemniscata2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r² = 9sin(2θ)</div>
+            <p>Lemniscata rotada 45°</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Propiedades</h3>
+      <ul>
+        <li>Forma de ∞ (infinito)</li>
+        <li>Dos lazos simétricos</li>
+        <li>Pasa por el origen</li>
+        <li>Simetría según la función trigonométrica utilizada</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN ROSAS POLARES -->
+  <section id="rosas" class="content-section">
+    <h2>Curvas Rosa Polar (Rhodonea)</h2>
+
+    <div class="card">
+      <h3>Ecuaciones y tipos</h3>
+      <p><strong>Ecuaciones:</strong> r = acos(nθ) o r = asin(nθ)</p>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="rosa1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 3cos(3θ)</div>
+            <p>Rosa de 3 pétalos (n impar)</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="rosa2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 2sin(4θ)</div>
+            <p>Rosa de 8 pétalos (n par)</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="rosa3Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">r = 4cos(5θ)</div>
+            <p>Rosa de 5 pétalos (n impar)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Propiedades</h3>
+      <ul>
+        <li>n pétalos si n es impar</li>
+        <li>2n pétalos si n es par</li>
+        <li>Simetría radial</li>
+        <li>Forma de flor con pétalos simétricos</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN ESPIRALES -->
+  <section id="espirales" class="content-section">
+    <h2>Espirales</h2>
+
+    <div class="card">
+      <h3>Tipos de espirales</h3>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="espiral1Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Espiral de Arquímedes</div>
+            <p>r = aθ</p>
+            <p class="formula">Ejemplo: r = 2θ</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="espiral2Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Espiral logarítmica</div>
+            <p>r = ae^(bθ)</p>
+            <p class="formula">Ejemplo: r = e^(0.1θ)</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="example-graph">
+            <canvas id="espiral3Chart"></canvas>
+          </div>
+          <div class="example-info">
+            <div class="example-title">Espiral hiperbólica</div>
+            <p>r = a/θ</p>
+            <p class="formula">Ejemplo: r = 10/θ</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Espiral de Arquímedes - Características</h3>
+      <ul>
+        <li>Ecuación: r = aθ</li>
+        <li>Distancia entre espiras constante</li>
+        <li>Crece indefinidamente</li>
+        <li>Pasa por el origen</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECCIÓN INTERACTIVA -->
+  <section id="interactivo" class="content-section">
+    <h2>Gráfico Interactivo</h2>
+
+    <div class="card">
+      <h3>Explora diferentes ecuaciones polares</h3>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="functionType">Tipo de función:</label>
+          <select id="functionType">
+            <option value="circle">Círculo</option>
+            <option value="cardioid">Cardioide</option>
+            <option value="limacon">Caracol de Pascal</option>
+            <option value="lemniscate">Lemniscata</option>
+            <option value="rose">Rosa Polar</option>
+            <option value="spiral">Espiral</option>
+            <option value="custom">Personalizada</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="paramA">Parámetro a:</label>
+          <input type="number" id="paramA" value="2" step="0.1">
+        </div>
+
+        <div class="control-group">
+          <label for="paramB">Parámetro b:</label>
+          <input type="number" id="paramB" value="2" step="0.1">
+        </div>
+
+        <div class="control-group">
+          <label for="paramN">Parámetro n (para rosas):</label>
+          <input type="number" id="paramN" value="3" step="1">
+        </div>
+
+        <div class="control-group" id="customFunctionGroup" style="display: none;">
+          <label for="customFunction">Función personalizada (r en términos de θ):</label>
+          <input type="text" id="customFunction" value="2*cos(3*theta)" placeholder="Ej: 2*cos(3*theta)">
+        </div>
+      </div>
+
+      <button id="updateGraph">Actualizar Gráfico</button>
+
+      <div class="graph-container">
+        <canvas id="interactiveChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Ejercicios propuestos</h3>
+      <ol>
+        <li>Identificar y graficar: r = 3, r = 2 - 2cosθ, r² = 16cos(2θ), r = 4sin(3θ), r = θ/2</li>
+        <li>Para r = 1 + 2sinθ: encontrar simetrías, hallar ceros, determinar máximos y mínimos, clasificar el tipo de curva y graficar</li>
+        <li>Convertir a coordenadas cartesianas: r = 4cosθ, r = 2/(1 - cosθ)</li>
+        <li>Encontrar puntos de intersección de: r = 1 + cosθ y r = 1 - cosθ</li>
+        <li>Graficar en el intervalo [0, 2π]: r = 2 + 3cosθ, r = 3sin(2θ)</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="container">
+    <p>Sistema de Coordenadas Polares - Visualizador Interactivo</p>
+    <p>Desarrollado para comprender y aplicar el sistema de coordenadas polares</p>
+  </div>
+</footer>
+
+<script>
+  // Configuración de MathJax
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']]
+    }
+  };
+
+  // Navegación por pestañas
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      // Remover clase active de todas las pestañas
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      // Remover clase active de todas las secciones
+      document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+
+      // Agregar clase active a la pestaña clickeada
+      tab.classList.add('active');
+
+      // Mostrar la sección correspondiente
+      const target = tab.getAttribute('data-target');
+      document.getElementById(target).classList.add('active');
+    });
+  });
+
+  // Mostrar/ocultar campo de función personalizada
+  document.getElementById('functionType').addEventListener('change', function() {
+    const customGroup = document.getElementById('customFunctionGroup');
+    if (this.value === 'custom') {
+      customGroup.style.display = 'flex';
+    } else {
+      customGroup.style.display = 'none';
+    }
+  });
+
+  // Función para generar puntos para una ecuación polar
+  function generatePolarPoints(equation, thetaMin = 0, thetaMax = 2 * Math.PI, steps = 200) {
+    const points = [];
+    const step = (thetaMax - thetaMin) / steps;
+
+    for (let i = 0; i <= steps; i++) {
+      const theta = thetaMin + i * step;
+      let r;
+
+      try {
+        // Evaluar la ecuación
+        r = equation(theta);
+
+        // Convertir a coordenadas cartesianas
+        const x = r * Math.cos(theta);
+        const y = r * Math.sin(theta);
+
+        points.push({x, y, r, theta});
+      } catch (e) {
+        console.error("Error evaluating equation at theta =", theta, e);
+      }
+    }
+
+    return points;
+  }
+
+  // Configuración común para gráficos polares
+  const polarChartConfig = {
+    type: 'scatter',
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          type: 'linear',
+          position: 'center',
+          min: -5,
+          max: 5,
+          grid: {
+            color: 'rgba(0,0,0,0.1)'
+          }
+        },
+        y: {
+          type: 'linear',
+          position: 'center',
+          min: -5,
+          max: 5,
+          grid: {
+            color: 'rgba(0,0,0,0.1)'
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              const point = context.raw;
+              return `(${point.x.toFixed(2)}, ${point.y.toFixed(2)}) | r: ${point.r.toFixed(2)}, θ: ${point.theta.toFixed(2)}`;
+            }
+          }
+        }
+      }
+    }
+  };
+
+  // Gráfico de introducción
+  const introCtx = document.getElementById('introChart').getContext('2d');
+  const introPoints = generatePolarPoints(theta => 2 + 2 * Math.cos(theta));
+
+  new Chart(introCtx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        label: 'r = 2 + 2cosθ',
+        data: introPoints,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 2,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráfico de fundamentos
+  const fundamentosCtx = document.getElementById('fundamentosChart').getContext('2d');
+  const fundamentosPoints = generatePolarPoints(theta => 3 * Math.sin(2 * theta));
+
+  new Chart(fundamentosCtx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        label: 'r = 3sin(2θ)',
+        data: fundamentosPoints,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 2,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de simetría
+  const simetria1Ctx = document.getElementById('simetria1Chart').getContext('2d');
+  const simetria1Points = generatePolarPoints(theta => 1 + Math.cos(theta));
+
+  new Chart(simetria1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: simetria1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const simetria2Ctx = document.getElementById('simetria2Chart').getContext('2d');
+  const simetria2Points = generatePolarPoints(theta => 1 + Math.sin(theta));
+
+  new Chart(simetria2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: simetria2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const simetria3Ctx = document.getElementById('simetria3Chart').getContext('2d');
+  const simetria3Points = generatePolarPoints(theta => Math.cos(2 * theta));
+
+  new Chart(simetria3Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: simetria3Points,
+        backgroundColor: 'rgba(81, 207, 102, 0.7)',
+        borderColor: 'rgba(81, 207, 102, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de círculos
+  const circulo1Ctx = document.getElementById('circulo1Chart').getContext('2d');
+  const circulo1Points = generatePolarPoints(theta => 3);
+
+  new Chart(circulo1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: circulo1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const circulo2Ctx = document.getElementById('circulo2Chart').getContext('2d');
+  const circulo2Points = generatePolarPoints(theta => 4 * Math.cos(theta));
+
+  new Chart(circulo2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: circulo2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const circulo3Ctx = document.getElementById('circulo3Chart').getContext('2d');
+  const circulo3Points = generatePolarPoints(theta => 2 * Math.sin(theta));
+
+  new Chart(circulo3Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: circulo3Points,
+        backgroundColor: 'rgba(81, 207, 102, 0.7)',
+        borderColor: 'rgba(81, 207, 102, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de cardioides
+  const cardioide1Ctx = document.getElementById('cardioide1Chart').getContext('2d');
+  const cardioide1Points = generatePolarPoints(theta => 2 + 2 * Math.cos(theta));
+
+  new Chart(cardioide1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: cardioide1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const cardioide2Ctx = document.getElementById('cardioide2Chart').getContext('2d');
+  const cardioide2Points = generatePolarPoints(theta => 1 - Math.sin(theta));
+
+  new Chart(cardioide2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: cardioide2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const cardioide3Ctx = document.getElementById('cardioide3Chart').getContext('2d');
+  const cardioide3Points = generatePolarPoints(theta => 3 + 3 * Math.sin(theta));
+
+  new Chart(cardioide3Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: cardioide3Points,
+        backgroundColor: 'rgba(81, 207, 102, 0.7)',
+        borderColor: 'rgba(81, 207, 102, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de caracoles
+  const caracol1Ctx = document.getElementById('caracol1Chart').getContext('2d');
+  const caracol1Points = generatePolarPoints(theta => 1 + 2 * Math.cos(theta));
+
+  new Chart(caracol1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: caracol1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const caracol2Ctx = document.getElementById('caracol2Chart').getContext('2d');
+  const caracol2Points = generatePolarPoints(theta => 2 + 2 * Math.sin(theta));
+
+  new Chart(caracol2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: caracol2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const caracol3Ctx = document.getElementById('caracol3Chart').getContext('2d');
+  const caracol3Points = generatePolarPoints(theta => 3 + 2 * Math.sin(theta));
+
+  new Chart(caracol3Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: caracol3Points,
+        backgroundColor: 'rgba(81, 207, 102, 0.7)',
+        borderColor: 'rgba(81, 207, 102, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de lemniscatas
+  const lemniscata1Ctx = document.getElementById('lemniscata1Chart').getContext('2d');
+  const lemniscata1Points = generatePolarPoints(theta => {
+    const r2 = 4 * Math.cos(2 * theta);
+    return r2 >= 0 ? Math.sqrt(r2) : NaN;
+  });
+
+  new Chart(lemniscata1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: lemniscata1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const lemniscata2Ctx = document.getElementById('lemniscata2Chart').getContext('2d');
+  const lemniscata2Points = generatePolarPoints(theta => {
+    const r2 = 9 * Math.sin(2 * theta);
+    return r2 >= 0 ? Math.sqrt(r2) : NaN;
+  });
+
+  new Chart(lemniscata2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: lemniscata2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de rosas polares
+  const rosa1Ctx = document.getElementById('rosa1Chart').getContext('2d');
+  const rosa1Points = generatePolarPoints(theta => 3 * Math.cos(3 * theta));
+
+  new Chart(rosa1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: rosa1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const rosa2Ctx = document.getElementById('rosa2Chart').getContext('2d');
+  const rosa2Points = generatePolarPoints(theta => 2 * Math.sin(4 * theta));
+
+  new Chart(rosa2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: rosa2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const rosa3Ctx = document.getElementById('rosa3Chart').getContext('2d');
+  const rosa3Points = generatePolarPoints(theta => 4 * Math.cos(5 * theta));
+
+  new Chart(rosa3Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: rosa3Points,
+        backgroundColor: 'rgba(81, 207, 102, 0.7)',
+        borderColor: 'rgba(81, 207, 102, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráficos de espirales
+  const espiral1Ctx = document.getElementById('espiral1Chart').getContext('2d');
+  const espiral1Points = generatePolarPoints(theta => 0.3 * theta, 0, 6 * Math.PI);
+
+  new Chart(espiral1Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: espiral1Points,
+        backgroundColor: 'rgba(74, 111, 165, 0.7)',
+        borderColor: 'rgba(74, 111, 165, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const espiral2Ctx = document.getElementById('espiral2Chart').getContext('2d');
+  const espiral2Points = generatePolarPoints(theta => Math.exp(0.1 * theta), 0, 6 * Math.PI);
+
+  new Chart(espiral2Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: espiral2Points,
+        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+        borderColor: 'rgba(255, 107, 107, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  const espiral3Ctx = document.getElementById('espiral3Chart').getContext('2d');
+  const espiral3Points = generatePolarPoints(theta => 2 / (theta + 0.1), 0.1, 6 * Math.PI);
+
+  new Chart(espiral3Ctx, {
+    ...polarChartConfig,
+    data: {
+      datasets: [{
+        data: espiral3Points,
+        backgroundColor: 'rgba(81, 207, 102, 0.7)',
+        borderColor: 'rgba(81, 207, 102, 1)',
+        borderWidth: 1,
+        pointRadius: 1,
+        showLine: true,
+        tension: 0.1
+      }]
+    }
+  });
+
+  // Gráfico interactivo
+  let interactiveChart;
+  const interactiveCtx = document.getElementById('interactiveChart').getContext('2d');
+
+  function updateInteractiveChart() {
+    const functionType = document.getElementById('functionType').value;
+    const a = parseFloat(document.getElementById('paramA').value);
+    const b = parseFloat(document.getElementById('paramB').value);
+    const n = parseInt(document.getElementById('paramN').value);
+    const customFunction = document.getElementById('customFunction').value;
+
+    let equation;
+    let label;
+
+    switch(functionType) {
+      case 'circle':
+        equation = theta => a;
+        label = `r = ${a}`;
+        break;
+      case 'cardioid':
+        equation = theta => a + a * Math.cos(theta);
+        label = `r = ${a} + ${a}cosθ`;
+        break;
+      case 'limacon':
+        equation = theta => a + b * Math.cos(theta);
+        label = `r = ${a} + ${b}cosθ`;
+        break;
+      case 'lemniscate':
+        equation = theta => {
+          const r2 = a * a * Math.cos(2 * theta);
+          return r2 >= 0 ? Math.sqrt(r2) : NaN;
+        };
+        label = `r² = ${a*a}cos(2θ)`;
+        break;
+      case 'rose':
+        equation = theta => a * Math.cos(n * theta);
+        label = `r = ${a}cos(${n}θ)`;
+        break;
+      case 'spiral':
+        equation = theta => a * theta;
+        label = `r = ${a}θ`;
+        break;
+      case 'custom':
+        try {
+          // Crear una función a partir de la cadena personalizada
+          equation = new Function('theta', `return ${customFunction};`);
+          label = `r = ${customFunction}`;
+        } catch (e) {
+          alert('Error en la función personalizada: ' + e.message);
+          return;
+        }
+        break;
+    }
+
+    const points = functionType === 'spiral' ?
+            generatePolarPoints(equation, 0, 6 * Math.PI) :
+            generatePolarPoints(equation);
+
+    if (interactiveChart) {
+      interactiveChart.destroy();
+    }
+
+    interactiveChart = new Chart(interactiveCtx, {
+      ...polarChartConfig,
+      data: {
+        datasets: [{
+          label: label,
+          data: points,
+          backgroundColor: 'rgba(74, 111, 165, 0.7)',
+          borderColor: 'rgba(74, 111, 165, 1)',
+          borderWidth: 2,
+          pointRadius: 2,
+          showLine: true,
+          tension: 0.1
+        }]
+      },
+      options: {
+        ...polarChartConfig.options,
+        plugins: {
+          ...polarChartConfig.options.plugins,
+          legend: {
+            display: true,
+            position: 'top'
+          }
+        }
+      }
+    });
+  }
+
+  // Inicializar gráfico interactivo
+  document.getElementById('updateGraph').addEventListener('click', updateInteractiveChart);
+  updateInteractiveChart();
+</script>
+</body>
+</html>
